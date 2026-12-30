@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CleanPulse — ทำความสะอาดและวิเคราะห์พื้นที่ดิสก์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar" aria-label="เมนูหลัก">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="32" height="32" rx="9" fill="url(#cpGrad)" />
+            <circle cx="18" cy="18" r="9.5" stroke="#1E2B45" stroke-width="2.6" />
+            <path d="M11.2 11.4A9.5 9.5 0 1 1 12.2 25.4" stroke="#10B981" stroke-width="2.8" stroke-linecap="round" />
+            <circle cx="18" cy="18" r="3" fill="#34D399" />
+            <defs>
+              <linearGradient id="cpGrad" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0F172A" />
+                <stop offset="1" stop-color="#172542" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">CleanPulse</span>
+          <span class="brand-sub">ระบบดูแลพื้นที่ดิสก์</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" role="tablist" aria-label="หน้าหลักของโปรแกรม">
+        <button class="nav-item is-active" data-nav="dashboard" type="button" role="tab" aria-selected="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="9" rx="1.5" />
+            <rect x="14" y="3" width="7" height="5" rx="1.5" />
+            <rect x="14" y="12" width="7" height="9" rx="1.5" />
+            <rect x="3" y="16" width="7" height="5" rx="1.5" />
+          </svg>
+          <span>ภาพรวมและสแกน</span>
+        </button>
+
+        <button class="nav-item" data-nav="review" type="button" role="tab" aria-selected="false">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+          <span>ตรวจสอบไฟล์ละเอียด</span>
+          <span class="nav-badge" id="nav-review-badge" hidden>0</span>
+        </button>
+
+        <button class="nav-item" data-nav="large-files" type="button" role="tab" aria-selected="false">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+            <path d="M11 8v6" />
+            <path d="M8 11h6" />
+          </svg>
+          <span>ค้นหาไฟล์ขนาดใหญ่</span>
+        </button>
+
+        <button class="nav-item" data-nav="settings" type="button" role="tab" aria-selected="false">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <span>ประวัติและ Whitelist</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="safety-status-card" id="sidebar-safety-card" type="button" title="คลิกเพื่อจัดการ Whitelist และการตั้งค่าความปลอดภัย">
+          <div class="safety-status-head">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <span id="sidebar-mode-label">โหมดปลอดภัย: ถังขยะ</span>
+          </div>
+          <p class="safety-status-desc" id="sidebar-whitelist-count">Whitelist คุ้มครอง 0 เส้นทาง</p>
+        </button>
+
+        <div class="sidebar-tools">
+          <button class="btn-ghost btn-sm" id="btn-theme-toggle" type="button" aria-label="สลับโหมดสว่างหรือมืด">
+            <svg class="icon-sm" id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="icon-sm" id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <span id="theme-toggle-text">โหมดสว่าง</span>
+          </button>
+
+          <button class="btn-ghost btn-sm" id="btn-open-guide" type="button" title="คู่มือความปลอดภัยและตารางลบได้ vs ไม่ควรลบ">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
+            </svg>
+            <span>คู่มือ</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <div class="workspace">
+      <main class="main-scroll" id="main-scroll">
+
+        <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+        <section class="view-section" id="view-dashboard" aria-label="ภาพรวมและสแกน">
+          <header class="page-header">
+            <div>
+              <h1 class="page-title">ภาพรวมพื้นที่ดิสก์และการสแกน</h1>
+              <p class="page-subtitle">สแกนไฟล์ขยะพร้อมผู้ช่วยวิเคราะห์ความปลอดภัย 4 ระดับ — ไม่ลบอัตโนมัติ คุณยืนยันทุกครั้งก่อนลบ</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn-secondary" id="btn-refresh-drives" type="button">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                  <path d="M21 3v5h-5" />
+                  <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                  <path d="M8 16H3v5" />
+                </svg>
+                <span>รีเฟรชไดรฟ์</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Live Drive Gauges -->
+          <div class="drives-grid" id="drives-grid" aria-live="polite">
+            <!-- Populated dynamically from Rust sysinfo -->
+          </div>
+
+          <!-- Central Scan Command Strip -->
+          <section class="scan-hero" aria-label="แผงควบคุมการสแกน">
+            <div class="scan-hero-main">
+              <div class="scan-metrics">
+                <div class="metric-primary">
+                  <span class="metric-label">พื้นที่ที่สามารถเรียกคืนได้ทั้งหมด</span>
+                  <div class="metric-value-row">
+                    <span class="metric-big tabular-nums" id="hero-reclaimable">0 B</span>
+                    <span class="metric-pill" id="hero-scan-meta">ยังไม่เคยสแกนในเซสชันนี้</span>
+                  </div>
+                </div>
+                <div class="metric-stats">
+                  <div class="stat-item">
+                    <span class="stat-label">เลือกพร้อมทำความสะอาด</span>
+                    <strong class="stat-value tabular-nums text-emerald" id="hero-selected-size">0 B</strong>
+                  </div>
+                  <div class="stat-divider" aria-hidden="true"></div>
+                  <div class="stat-item">
+                    <span class="stat-label">รายการที่เลือก</span>
+                    <strong class="stat-value tabular-nums" id="hero-selected-count">0 รายการ</strong>
+                  </div>
+                  <div class="stat-divider" aria-hidden="true"></div>
+                  <div class="stat-item">
+                    <span class="stat-label">ข้ามไฟล์ที่ใช้งานอยู่</span>
+                    <strong class="stat-value tabular-nums text-amber" id="hero-skipped-locked">0 ไฟล์</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="scan-cta-col">
+                <div class="scan-cta-buttons">
+                  <button class="btn-secondary" id="btn-export-scan-dash" type="button" hidden title="คัดลอกหรือบันทึกรายงานผลสแกนเพื่อส่งตรวจสอบ">
+                    <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                    </svg>
+                    <span>คัดลอกผลสแกน</span>
+                  </button>
+                  <button class="btn-primary btn-lg" id="btn-scan-now" type="button">
+                    <svg class="icon" id="scan-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                      <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                      <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                      <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                      <circle cx="12" cy="12" r="4" />
+                    </svg>
+                    <span id="scan-btn-label">สแกนทั้งเครื่อง</span>
+                  </button>
+                </div>
+                <span class="cta-caption">ปลอดภัย 100% — สแกนอย่างเดียว ไม่แก้ไขหรือลบไฟล์</span>
+              </div>
+            </div>
+
+            <!-- Live Progress Bar (GPU scaleX) -->
+            <div class="scan-progress-wrap" id="scan-progress-wrap" hidden>
+              <div class="scan-progress-head">
+                <span class="scan-progress-msg" id="scan-progress-msg">กำลังเริ่มต้นการสแกน...</span>
+                <span class="scan-progress-pct tabular-nums" id="scan-progress-pct">0%</span>
+              </div>
+              <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="scan-progress-bar-role">
+                <div class="progress-fill" id="scan-progress-fill"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Smart Recommendations Card (Dynamic based on live drives, scan results & Whitelist) -->
+          <section class="advisor-panel" id="dashboard-advisor-panel" aria-label="คำแนะนำสำหรับเครื่องของคุณ">
+            <div class="advisor-panel-head">
+              <div class="advisor-title-group">
+                <span class="advisor-icon-badge" aria-hidden="true">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2Z" />
+                    <path d="M9 21h6" />
+                  </svg>
+                </span>
+                <div>
+                  <h2 class="section-title">คำแนะนำสำหรับเครื่องของคุณ</h2>
+                  <p class="section-sub">วิเคราะห์อัตโนมัติจากพื้นที่ไดรฟ์จริงและผลสแกนล่าสุด เพื่อช่วยตัดสินใจว่าอะไรลบได้ปลอดภัย</p>
+                </div>
+              </div>
+              <button class="btn-ghost btn-sm" id="btn-advisor-open-cheatsheet" type="button">ตาราง ลบได้ vs ไม่ควรลบ</button>
+            </div>
+            <div class="advisor-cards-list" id="dashboard-advisor-list">
+              <!-- Dynamically rendered recommendations -->
+            </div>
+          </section>
+
+          <!-- 4-Level Safety Color Legend -->
+          <div class="safety-legend" aria-label="ความหมายของระดับความปลอดภัย">
+            <span class="legend-item"><span class="legend-dot dot-safe"></span><strong>ลบได้ทันที:</strong> ไฟล์ชั่วคราว/แคช ระบบสร้างใหม่เอง</span>
+            <span class="legend-item"><span class="legend-dot dot-rebuildable"></span><strong>ต้องโหลด/บิลด์ใหม่:</strong> target / node_modules / .venv</span>
+            <span class="legend-item"><span class="legend-dot dot-review"></span><strong>ตรวจดูเองก่อนลบ:</strong> Downloads เก่า / ถังขยะ / ไฟล์สื่อ</span>
+            <span class="legend-item"><span class="legend-dot dot-protected"></span><strong>ห้ามลบ / คุ้มครอง:</strong> ระบบ Windows / รหัสผ่าน / Whitelist</span>
+          </div>
+
+          <!-- Categories Section -->
+          <div class="section-heading-row">
+            <div>
+              <h2 class="section-title">หมวดหมู่ไฟล์ขยะและแคช</h2>
+              <p class="section-sub">กดปุ่ม "ทำไมถึงลบได้?" บนแต่ละหมวดเพื่อดูเหตุผลและผลกระทบอย่างละเอียดก่อนตัดสินใจ</p>
+            </div>
+            <div class="quick-select-actions" id="dashboard-quick-select" hidden>
+              <button class="btn-ghost btn-sm" id="btn-select-safe-only" type="button">เลือกเฉพาะรายการที่ลบได้ทันที</button>
+              <button class="btn-ghost btn-sm" id="btn-unselect-all-dash" type="button">ยกเลิกการเลือกทั้งหมด</button>
+            </div>
+          </div>
+
+          <div class="categories-grid" id="categories-grid">
+            <!-- Empty state before first scan -->
+            <div class="empty-state-card" id="dashboard-empty-state">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                  <path d="M21 3v5h-5" />
+                </svg>
+              </div>
+              <h3>พร้อมวิเคราะห์ไฟล์ขยะและแคชบนเครื่องของคุณ</h3>
+              <p>กดปุ่ม <strong>สแกนทั้งเครื่อง</strong> ด้านบนเพื่อตรวจหาไฟล์ชั่วคราว Windows, แคชเบราว์เซอร์, แคชนักพัฒนา (pip/uv/npm/Cargo), แคช Adobe, ไฟล์ติดตั้งเก่าใน Downloads และถังขยะ</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: DETAILED REVIEW ==================== -->
+        <section class="view-section" id="view-review" aria-label="ตรวจสอบไฟล์ละเอียด" hidden>
+          <header class="page-header">
+            <div>
+              <h1 class="page-title">ตรวจสอบรายการไฟล์ก่อนลบ (Dry-Run)</h1>
+              <p class="page-subtitle">ดูระดับความปลอดภัย เส้นทางจริง และเหตุผลว่า "ทำไมถึงลบได้/ไม่ได้" ของทุกไฟล์ก่อนยืนยัน</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn-secondary" id="btn-export-scan-review" type="button" hidden>
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span>คัดลอกผลสแกน</span>
+              </button>
+              <button class="btn-secondary" id="btn-review-rescan" type="button">สแกนใหม่</button>
+            </div>
+          </header>
+
+          <!-- 4-Level Safety Verdict Filter Bar -->
+          <div class="verdict-filter-bar" id="review-verdict-chips" role="group" aria-label="กรองตามระดับความปลอดภัย">
+            <button class="verdict-chip is-active" data-verdict-filter="all" type="button">ทั้งหมด</button>
+            <button class="verdict-chip chip-safe" data-verdict-filter="safe" type="button"><span class="legend-dot dot-safe"></span>ลบได้ทันที</button>
+            <button class="verdict-chip chip-rebuildable" data-verdict-filter="rebuildable" type="button"><span class="legend-dot dot-rebuildable"></span>ต้องโหลด/บิลด์ใหม่</button>
+            <button class="verdict-chip chip-review" data-verdict-filter="review" type="button"><span class="legend-dot dot-review"></span>ควรตรวจดู</button>
+            <button class="verdict-chip chip-protected" data-verdict-filter="protected" type="button"><span class="legend-dot dot-protected"></span>ได้รับการคุ้มครอง</button>
+          </div>
+
+          <!-- Category Filter Chips -->
+          <div class="chip-bar" id="review-category-chips" role="group" aria-label="กรองตามหมวดหมู่"></div>
+
+          <!-- Search & Sort Toolbar -->
+          <div class="toolbar-row">
+            <div class="search-field">
+              <svg class="icon-sm search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input type="text" id="review-search-input" placeholder="ค้นหาชื่อไฟล์หรือเส้นทาง (เช่น .tmp, cache, .exe)..." autocomplete="off" />
+            </div>
+
+            <div class="toolbar-controls">
+              <label class="sr-only" for="review-sort-select">เรียงลำดับ</label>
+              <select id="review-sort-select" class="select-input">
+                <option value="size-desc">เรียงตามขนาด: มาก → น้อย</option>
+                <option value="size-asc">เรียงตามขนาด: น้อย → มาก</option>
+                <option value="date-desc">เรียงตามวันที่: ใหม่ → เก่า</option>
+                <option value="date-asc">เรียงตามวันที่: เก่า → ใหม่</option>
+                <option value="name-asc">เรียงตามชื่อ: A → Z</option>
+              </select>
+
+              <button class="btn-ghost btn-sm" id="btn-review-select-visible" type="button">เลือกทั้งหมดที่กรอง</button>
+              <button class="btn-ghost btn-sm" id="btn-review-unselect-visible" type="button">ยกเลิกทั้งหมดที่กรอง</button>
+            </div>
+          </div>
+
+          <!-- File Review Table -->
+          <div class="table-card">
+            <div class="table-header-meta">
+              <span id="review-table-count">แสดง 0 รายการ</span>
+              <div class="table-meta-right">
+                <span class="tabular-nums" id="review-table-size">รวมขนาด 0 B</span>
+                <button class="btn-ghost btn-sm" id="btn-review-load-more" type="button" hidden>แสดงเพิ่ม (+500)</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="col-check"><span class="sr-only">เลือก</span></th>
+                    <th>ชื่อและเส้นทางไฟล์</th>
+                    <th class="col-verdict">คำแนะนำความปลอดภัย</th>
+                    <th class="col-date">แก้ไขล่าสุด</th>
+                    <th class="col-size">ขนาด</th>
+                    <th class="col-act">รายละเอียด</th>
+                  </tr>
+                </thead>
+                <tbody id="review-table-body">
+                  <tr>
+                    <td colspan="6" class="table-empty">ยังไม่มีข้อมูลการสแกน — กด "สแกนทั้งเครื่อง" เพื่อดูรายการไฟล์</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: LARGE FILES FINDER ==================== -->
+        <section class="view-section" id="view-large-files" aria-label="ค้นหาไฟล์ขนาดใหญ่" hidden>
+          <header class="page-header">
+            <div>
+              <h1 class="page-title">ค้นหาไฟล์และโฟลเดอร์ขนาดใหญ่</h1>
+              <p class="page-subtitle">วิเคราะห์พื้นที่แบบอ่านอย่างเดียว (Read-Only) พร้อมป้ายบอกระดับความปลอดภัยและเหตุผลของแต่ละรายการ</p>
+            </div>
+            <div class="header-actions">
+              <button class="btn-secondary" id="btn-export-large" type="button" hidden>
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span>คัดลอกผลสแกน</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="panel-card large-controls-card">
+            <div class="large-controls-row">
+              <div class="drive-target-group" role="group" aria-label="เลือกเป้าหมายการวิเคราะห์">
+                <button class="target-pill is-active" data-large-target="C:\" type="button">ไดรฟ์ C:\</button>
+                <button class="target-pill" data-large-target="D:\" type="button">ไดรฟ์ D:\</button>
+                <button class="target-pill" id="btn-large-pick-custom" type="button">เลือกโฟลเดอร์อื่น...</button>
+              </div>
+              <div class="large-target-display">
+                <span class="mono-path" id="large-target-path">C:\</span>
+              </div>
+              <button class="btn-primary" id="btn-analyze-large" type="button">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <span id="btn-analyze-large-text">เริ่มวิเคราะห์พื้นที่</span>
+              </button>
+            </div>
+
+            <div class="readonly-banner">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span>โหมดอ่านอย่างเดียวเพื่อความปลอดภัย — แสดงระดับคำแนะนำ 4 สี พร้อมปุ่มดูเหตุผล "ทำไมถึงลบได้/ไม่ได้?" และปุ่มเปิดใน File Explorer</span>
+            </div>
+          </div>
+
+          <div class="large-tabs-bar">
+            <div class="segmented-tabs" role="tablist">
+              <button class="seg-tab is-active" data-large-tab="files" type="button" role="tab" aria-selected="true">ไฟล์ขนาดใหญ่ที่สุด</button>
+              <button class="seg-tab" data-large-tab="folders" type="button" role="tab" aria-selected="false">โฟลเดอร์ขนาดใหญ่ที่สุด</button>
+            </div>
+            <div class="large-verdict-filters" id="large-verdict-chips" role="group" aria-label="กรองไฟล์ใหญ่ตามระดับความปลอดภัย">
+              <button class="verdict-chip is-active" data-large-verdict="all" type="button">ทั้งหมด</button>
+              <button class="verdict-chip chip-safe" data-large-verdict="safe" type="button">ลบได้ทันที</button>
+              <button class="verdict-chip chip-rebuildable" data-large-verdict="rebuildable" type="button">บิลด์ใหม่ได้</button>
+              <button class="verdict-chip chip-review" data-large-verdict="review" type="button">ควรตรวจดู</button>
+              <button class="verdict-chip chip-protected" data-large-verdict="protected" type="button">คุ้มครอง</button>
+            </div>
+          </div>
+
+          <div class="large-meta-row">
+            <span class="meta-hint tabular-nums" id="large-scan-meta">เลือกไดรฟ์แล้วกด "เริ่มวิเคราะห์พื้นที่"</span>
+          </div>
+
+          <!-- Live Large-Files Analysis Progress Panel (replaces placeholder during active walk) -->
+          <section class="panel-card analyze-progress-panel" id="large-progress-panel" hidden aria-live="polite" aria-label="ความคืบหน้าการวิเคราะห์พื้นที่">
+            <div class="clean-heartbeat-row">
+              <div class="heartbeat-pill is-healthy" id="analyze-heartbeat-pill">
+                <span class="heartbeat-dot" aria-hidden="true"></span>
+                <span id="analyze-heartbeat-label">กำลังวิเคราะห์พื้นที่ด้วย NTFS Turbo</span>
+              </div>
+              <div class="clean-timer-group tabular-nums">
+                <span id="analyze-live-speed">0 ไฟล์/วินาที</span>
+                <span class="timer-sep" aria-hidden="true">·</span>
+                <strong id="analyze-live-timer">00:00</strong>
+              </div>
+            </div>
+
+            <div class="progress-track progress-track-lg analyze-sweep-track" aria-hidden="true">
+              <div class="analyze-sweep-bar" id="analyze-progress-fill"></div>
+            </div>
+
+            <div class="clean-live-grid">
+              <div class="clean-live-stat">
+                <span class="clean-live-label">ไฟล์ที่สแกนแล้ว</span>
+                <strong class="tabular-nums text-emerald" id="analyze-live-files">0</strong>
+              </div>
+              <div class="clean-live-stat">
+                <span class="clean-live-label">โฟลเดอร์ที่ตรวจแล้ว</span>
+                <strong class="tabular-nums" id="analyze-live-folders">0</strong>
+              </div>
+              <div class="clean-live-stat">
+                <span class="clean-live-label">ขนาดรวมที่วิเคราะห์แล้ว</span>
+                <strong class="tabular-nums text-emerald" id="analyze-live-bytes">0 B</strong>
+              </div>
+            </div>
+
+            <div class="clean-current-file-box">
+              <span class="clean-current-label">โฟลเดอร์ที่กำลังตรวจสอบ:</span>
+              <span class="mono-path clean-current-path" id="analyze-live-dir" title="">กำลังเริ่มต้น...</span>
+            </div>
+
+            <div class="clean-stall-banner" id="analyze-stall-banner" hidden role="status">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                <path d="M12 9v4" />
+                <path d="M12 17h.01" />
+              </svg>
+              <div>
+                <strong id="analyze-stall-title">กำลังรอโฟลเดอร์นี้ตอบสนอง (อาจมีไฟล์จำนวนมากหรือแอนติไวรัสกำลังตรวจสอบ)</strong>
+                <span class="mono-path clean-stall-detail" id="analyze-stall-detail"></span>
+              </div>
+            </div>
+
+            <div class="analyze-progress-footer">
+              <span class="meta-hint">กด "หยุดวิเคราะห์" เพื่อหยุดได้ทันทีและแสดงผลบางส่วนที่ตรวจพบแล้ว</span>
+              <button class="btn-danger btn-sm" id="btn-analyze-abort" type="button">หยุดวิเคราะห์</button>
+            </div>
+          </section>
+
+          <div class="large-list-card" id="large-results-container">
+            <div class="empty-state-compact">
+              <p>ยังไม่ได้วิเคราะห์ — กดปุ่ม <strong>เริ่มวิเคราะห์พื้นที่</strong> เพื่อค้นหาไฟล์ที่มีขนาดตั้งแต่ 5 MB ขึ้นไปและโฟลเดอร์ขนาดใหญ่</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: HISTORY & SETTINGS ==================== -->
+        <section class="view-section" id="view-settings" aria-label="ประวัติและ Whitelist" hidden>
+          <header class="page-header">
+            <div>
+              <h1 class="page-title">ประวัติการทำความสะอาดและตั้งค่าความปลอดภัย</h1>
+              <p class="page-subtitle">กำหนดเส้นทางห้ามลบถาวร (Whitelist) โฟลเดอร์โปรเจกต์ Dev และตรวจสอบบันทึกการทำความสะอาดย้อนหลัง</p>
+            </div>
+          </header>
+
+          <div class="settings-grid">
+            <!-- Whitelist Manager -->
+            <section class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Whitelist — รายการยกเว้นถาวร</h2>
+                  <p class="panel-sub">เส้นทางในรายการนี้จะถูกบล็อกทั้งตอนสแกนและตอนลบ ไม่มีทางถูกลบโดยบังเอิญ</p>
+                </div>
+              </div>
+
+              <div class="input-action-row">
+                <input type="text" id="input-whitelist-path" class="text-input mono-input" placeholder="เช่น D:\69 หรือ D:\ArtCraft-Work" />
+                <button class="btn-secondary" id="btn-whitelist-browse" type="button">เลือกโฟลเดอร์</button>
+                <button class="btn-primary" id="btn-whitelist-add" type="button">เพิ่ม</button>
+              </div>
+
+              <div class="quick-presets">
+                <span class="preset-label">เพิ่มด่วน:</span>
+                <button class="preset-chip" data-whitelist-preset="D:\69" type="button">+ D:\69</button>
+                <button class="preset-chip" data-whitelist-preset="D:\ArtCraft-Work" type="button">+ D:\ArtCraft-Work</button>
+              </div>
+
+              <ul class="path-list" id="whitelist-list" aria-label="รายการเส้นทางที่ได้รับการคุ้มครอง"></ul>
+            </section>
+
+            <!-- Dev Project Roots Manager -->
+            <section class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">โฟลเดอร์โปรเจกต์ Dev (target / node_modules / .venv)</h2>
+                  <p class="panel-sub">ระบุโฟลเดอร์แม่ที่เก็บโค้ดของคุณ เพื่อให้ระบบช่วยหาโฟลเดอร์ Build เก่าที่กินพื้นที่หลาย GB (ปิดเลือกไว้เป็นค่าเริ่มต้น)</p>
+                </div>
+              </div>
+
+              <div class="input-action-row">
+                <input type="text" id="input-devroot-path" class="text-input mono-input" placeholder="เช่น D:\projects หรือ D:\dev" />
+                <button class="btn-secondary" id="btn-devroot-browse" type="button">เลือกโฟลเดอร์</button>
+                <button class="btn-primary" id="btn-devroot-add" type="button">เพิ่ม</button>
+              </div>
+
+              <ul class="path-list" id="devroot-list" aria-label="โฟลเดอร์โปรเจกต์สำหรับสแกน"></ul>
+            </section>
+
+            <!-- Safety & App Preferences -->
+            <section class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">การตั้งค่าความปลอดภัยและการแสดงผล</h2>
+                  <p class="panel-sub">ค่าทั้งหมดถูกบันทึกอัตโนมัติในไฟล์ JSON ส่วนตัวของคุณ</p>
+                </div>
+              </div>
+
+              <div class="pref-list">
+                <div class="pref-row">
+                  <div class="pref-info">
+                    <label for="pref-clean-mode" class="pref-label">โหมดทำความสะอาดเริ่มต้น</label>
+                    <p class="pref-desc">แนะนำให้ใช้ "ย้ายลงถังขยะ" เพื่อให้สามารถกู้คืนไฟล์ได้หากต้องการ</p>
+                  </div>
+                  <select id="pref-clean-mode" class="select-input">
+                    <option value="recycle_bin">ย้ายลงถังขยะ (แนะนำ)</option>
+                    <option value="permanent">ลบถาวร (ต้องยืนยันทุกครั้ง)</option>
+                  </select>
+                </div>
+
+                <div class="pref-row">
+                  <div class="pref-info">
+                    <label for="pref-downloads-days" class="pref-label">เกณฑ์อายุไฟล์ติดตั้งใน Downloads (วัน)</label>
+                    <p class="pref-desc">แสดงไฟล์ .exe, .msi, .zip, .iso, .rar ที่เก่ากว่าจำนวนวันนี้ให้ตรวจสอบ</p>
+                  </div>
+                  <input type="number" id="pref-downloads-days" class="number-input tabular-nums" min="1" max="365" value="30" />
+                </div>
+
+                <div class="pref-row">
+                  <div class="pref-info">
+                    <span class="pref-label">โหมด System Tray (ย่อลงถาดมุมขวาล่าง)</span>
+                    <p class="pref-desc">เมื่อกดปุ่มปิดหน้าต่าง โปรแกรมจะซ่อนลง System Tray พร้อมเมนูคลิกขวาสแกนด่วน</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="pref-minimize-tray" />
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+
+                <div class="pref-row">
+                  <div class="pref-info">
+                    <span class="pref-label">ธีมหน้าจอ (Dark / Light)</span>
+                    <p class="pref-desc">เลือกความสว่างที่สบายตาที่สุดสำหรับการใช้งาน</p>
+                  </div>
+                  <select id="pref-theme-select" class="select-input">
+                    <option value="dark">โหมดมืด (Dark Slate)</option>
+                    <option value="light">โหมดสว่าง (Clean Light)</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <!-- Cleanup History Log -->
+            <section class="panel-card">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">ประวัติการทำความสะอาด</h2>
+                  <p class="panel-sub">บันทึกวันที่ ปริมาณพื้นที่ที่เรียกคืนได้ โหมดที่ใช้ และไฟล์ที่ถูกข้าม</p>
+                </div>
+                <button class="btn-ghost btn-sm text-rose" id="btn-clear-history" type="button">ล้างประวัติ</button>
+              </div>
+
+              <div class="history-list" id="history-list">
+                <div class="empty-state-compact">
+                  <p>ยังไม่มีประวัติการทำความสะอาด</p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <!-- Sticky Bottom Action Dock -->
+      <footer class="action-dock" id="action-dock" hidden aria-label="แถบดำเนินการทำความสะอาด">
+        <div class="dock-summary">
+          <div class="dock-count">
+            <span class="dock-label">เลือกแล้ว</span>
+            <strong class="tabular-nums" id="dock-selected-count">0 รายการ</strong>
+          </div>
+          <div class="dock-divider" aria-hidden="true"></div>
+          <div class="dock-size">
+            <span class="dock-label">พื้นที่ที่จะเรียกคืน</span>
+            <strong class="tabular-nums text-emerald" id="dock-selected-size">0 B</strong>
+          </div>
+        </div>
+
+        <div class="dock-controls">
+          <div class="mode-switcher" role="radiogroup" aria-label="เลือกวิธีลบไฟล์">
+            <button class="mode-btn is-active" data-clean-mode="recycle_bin" type="button" role="radio" aria-checked="true">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M8 6V4h8v2" />
+                <path d="M19 6l-1 14H6L5 6" />
+              </svg>
+              <span>ย้ายลงถังขยะ (แนะนำ)</span>
+            </button>
+            <button class="mode-btn mode-danger" data-clean-mode="permanent" type="button" role="radio" aria-checked="false">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+                <path d="M12 9v4" />
+                <path d="M12 17h.01" />
+              </svg>
+              <span>ลบถาวร</span>
+            </button>
+          </div>
+
+          <button class="btn-primary" id="btn-clean-execute" type="button" disabled>
+            <span id="btn-clean-label">ย้ายลงถังขยะที่เลือก</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 1: SAFETY GUIDE & CHEAT SHEET ==================== -->
+  <div class="modal-backdrop" id="modal-guide" role="dialog" aria-modal="true" aria-labelledby="modal-guide-title" hidden>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div class="modal-badge badge-safe">คู่มือความปลอดภัย — ลบได้ vs. ไม่ควรลบ</div>
+        <h2 id="modal-guide-title">รู้จัก 4 ระดับความปลอดภัยใน CleanPulse</h2>
+        <p class="modal-sub">สรุปสั้นเข้าใจง่ายสำหรับมือใหม่ เพื่อให้คุณคืนพื้นที่ดิสก์ได้อย่างมั่นใจ 100%</p>
+      </div>
+      <div class="modal-body">
+        <div class="cheatsheet-wrap">
+          <table class="cheatsheet-table">
+            <thead>
+              <tr>
+                <th>ระดับความปลอดภัย</th>
+                <th>ตัวอย่างไฟล์ / โฟลเดอร์</th>
+                <th>ควรทำอย่างไร?</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="verdict-badge level-safe">ลบได้ทันที</span></td>
+                <td>Windows Temp, แคช Edge/Chrome, Adobe Media Cache, แคช pip/uv/npm/Cargo</td>
+                <td>ลบได้ทันทีอย่างปลอดภัย ระบบจะสร้างใหม่เอง ไม่กระทบงานหรือรหัสผ่าน</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-badge level-rebuildable">ต้องโหลด/บิลด์ใหม่</span></td>
+                <td>โฟลเดอร์ <code>target/</code>, <code>node_modules/</code>, <code>.venv/</code></td>
+                <td>ลบโปรเจกต์เก่าที่พักไว้เพื่อคืนพื้นที่ก้อนใหญ่ (ครั้งหน้าแค่ build/install ใหม่)</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-badge level-review">ตรวจดูเองก่อนลบ</span></td>
+                <td>ตัวติดตั้งเก่าใน Downloads (<code>.exe/.zip/.iso</code>), ถังขยะ, วิดีโอใหญ่</td>
+                <td>เปิดดูชื่อและวันที่แก้ไขก่อน ถ้ายังใช้งานแนะนำย้ายจาก C: ไปไดรฟ์ D: แทน</td>
+              </tr>
+              <tr>
+                <td><span class="verdict-badge level-protected">ห้ามลบ / คุ้มครอง</span></td>
+                <td><code>C:\Windows\System32</code>, <code>Program Files</code>, รหัสผ่าน/บุ๊กมาร์ก, Whitelist (<code>D:\69</code>)</td>
+                <td>ห้ามลบโดยเด็ดขาด — CleanPulse ล็อกป้องกันไว้ให้แล้วทั้งตอนสแกนและตอนลบ</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-card guide-safe">
+            <h3>โหมดถังขยะ (ค่าเริ่มต้น — แนะนำ)</h3>
+            <p>ไฟล์จะถูกย้ายไป Windows Recycle Bin ก่อน สามารถกดกู้คืน (Restore) ได้ทุกเมื่อหากเปลี่ยนใจ</p>
+          </div>
+          <div class="guide-card guide-danger">
+            <h3>โหมดลบถาวร (Permanent Delete)</h3>
+            <p>คืนพื้นที่ดิสก์ทันทีโดยไม่ผ่านถังขยะและกู้คืนไม่ได้ ระบบจะแสดงกล่องติ๊กยืนยันพิเศษทุกครั้ง</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost" id="btn-guide-skip" type="button">ข้าม</button>
+        <button class="btn-primary" id="btn-guide-confirm" type="button">เข้าใจแล้ว เริ่มใช้งาน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: FILE ADVISOR DETAIL DRAWER ==================== -->
+  <div class="modal-backdrop" id="modal-advisor" role="dialog" aria-modal="true" aria-labelledby="advisor-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="advisor-modal-top">
+          <span class="verdict-badge level-safe" id="advisor-modal-badge">ลบได้ทันที</span>
+          <span class="advisor-modal-size tabular-nums" id="advisor-modal-size">0 B</span>
+        </div>
+        <h2 id="advisor-modal-title">รายละเอียดคำแนะนำไฟล์</h2>
+        <p class="mono-path advisor-modal-path" id="advisor-modal-path">-</p>
+      </div>
+      <div class="modal-body">
+        <div class="advisor-detail-grid">
+          <div class="advisor-detail-item">
+            <span class="advisor-detail-label">คำแนะนำ</span>
+            <p class="advisor-detail-text" id="advisor-detail-rec">-</p>
+          </div>
+          <div class="advisor-detail-item">
+            <span class="advisor-detail-label">เหตุผล</span>
+            <p class="advisor-detail-text" id="advisor-detail-reason">-</p>
+          </div>
+          <div class="advisor-detail-item">
+            <span class="advisor-detail-label">ผลกระทบหลังลบ</span>
+            <p class="advisor-detail-text" id="advisor-detail-impact">-</p>
+          </div>
+          <div class="advisor-detail-item">
+            <span class="advisor-detail-label">กู้คืนได้ไหม</span>
+            <p class="advisor-detail-text" id="advisor-detail-recoverable">-</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer modal-footer-between">
+        <div class="modal-footer-left">
+          <button class="btn-secondary btn-sm" id="btn-advisor-whitelist" type="button">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <span>เพิ่มเข้า Whitelist</span>
+          </button>
+          <button class="btn-ghost btn-sm" id="btn-advisor-explorer" type="button">เปิดใน Explorer</button>
+        </div>
+        <button class="btn-primary btn-sm" id="btn-advisor-close" type="button">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: CLEAN CONFIRMATION ==================== -->
+  <div class="modal-backdrop" id="modal-confirm-clean" role="dialog" aria-modal="true" aria-labelledby="modal-clean-title" hidden>
+    <div class="modal-dialog" id="modal-clean-dialog">
+      <div class="modal-header">
+        <div class="modal-badge" id="modal-clean-badge">ยืนยันการทำความสะอาด</div>
+        <h2 id="modal-clean-title">ยืนยันการย้ายไฟล์ลงถังขยะ</h2>
+        <p class="modal-sub" id="modal-clean-desc">ไฟล์ที่เลือกจะถูกย้ายลง Recycle Bin อย่างปลอดภัย</p>
+      </div>
+      <div class="modal-body">
+        <div class="confirm-summary-box">
+          <div class="confirm-stat">
+            <span>จำนวนรายการที่เลือก</span>
+            <strong class="tabular-nums" id="confirm-item-count">0 รายการ</strong>
+          </div>
+          <div class="confirm-stat">
+            <span>พื้นที่โดยประมาณที่จะเรียกคืน</span>
+            <strong class="tabular-nums" id="confirm-total-size">0 B</strong>
+          </div>
+          <div class="confirm-stat">
+            <span>วิธีดำเนินการ</span>
+            <strong id="confirm-mode-text">ย้ายลงถังขยะ (กู้คืนได้)</strong>
+          </div>
+        </div>
+
+        <div class="danger-ack-box" id="permanent-danger-box" hidden>
+          <p class="danger-ack-warning">คำเตือน: การลบถาวรจะลบไฟล์ออกจากดิสก์ทันทีและไม่สามารถกู้คืนจากถังขยะได้</p>
+          <label class="checkbox-label">
+            <input type="checkbox" id="checkbox-permanent-ack" />
+            <span>ฉันได้ตรวจสอบรายการแล้ว และยืนยันให้ลบไฟล์เหล่านี้อย่างถาวร</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-clean-cancel" type="button">ยกเลิก</button>
+        <button class="btn-primary" id="btn-clean-confirm" type="button">ยืนยันทำความสะอาด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3B: LIVE CLEAN PROGRESS & WATCHDOG ==================== -->
+  <div class="modal-backdrop" id="modal-clean-progress" role="dialog" aria-modal="true" aria-labelledby="clean-progress-title" hidden>
+    <div class="modal-dialog modal-progress">
+      <div class="modal-header">
+        <div class="clean-heartbeat-row">
+          <div class="heartbeat-pill is-healthy" id="clean-heartbeat-pill">
+            <span class="heartbeat-dot" aria-hidden="true"></span>
+            <span id="clean-heartbeat-label">กำลังทำงานปกติ</span>
+          </div>
+          <div class="clean-timer-group tabular-nums">
+            <span id="clean-live-speed">0 ไฟล์/วินาที</span>
+            <span class="timer-sep" aria-hidden="true">·</span>
+            <strong id="clean-live-timer">00:00</strong>
+          </div>
+        </div>
+        <h2 id="clean-progress-title">กำลังทำความสะอาดไฟล์ที่เลือก...</h2>
+        <p class="modal-sub" id="clean-progress-subtitle">สามารถกด "หยุด / ยกเลิก" ได้อย่างปลอดภัยตลอดเวลา</p>
+      </div>
+
+      <div class="modal-body">
+        <div class="clean-bar-head">
+          <span class="tabular-nums" id="clean-live-fraction">0 / 0 รายการ</span>
+          <strong class="tabular-nums text-emerald" id="clean-live-pct">0%</strong>
+        </div>
+        <div class="progress-track progress-track-lg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="clean-progress-bar-role">
+          <div class="progress-fill" id="clean-progress-fill"></div>
+        </div>
+
+        <div class="clean-live-grid">
+          <div class="clean-live-stat">
+            <span class="clean-live-label">ลบแล้ว</span>
+            <strong class="tabular-nums text-emerald" id="clean-live-cleaned">0</strong>
+          </div>
+          <div class="clean-live-stat">
+            <span class="clean-live-label">ข้าม (ล็อก/ใช้งานอยู่)</span>
+            <strong class="tabular-nums text-amber" id="clean-live-skipped">0</strong>
+          </div>
+          <div class="clean-live-stat">
+            <span class="clean-live-label">คืนพื้นที่แล้ว</span>
+            <strong class="tabular-nums text-emerald" id="clean-live-reclaimed">0 B</strong>
+          </div>
+        </div>
+
+        <div class="clean-current-file-box">
+          <span class="clean-current-label">กำลังดำเนินการ:</span>
+          <span class="mono-path clean-current-path" id="clean-live-path" title="">กำลังเตรียมรายการ...</span>
+        </div>
+
+        <div class="clean-stall-banner" id="clean-stall-banner" hidden role="status" aria-live="polite">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg>
+          <div>
+            <strong id="clean-stall-title">กำลังรอไฟล์นี้ตอบสนอง (อาจถูกแอนติไวรัสหรือโปรแกรมอื่นล็อกอยู่)</strong>
+            <span class="mono-path clean-stall-detail" id="clean-stall-detail"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer modal-footer-between">
+        <span class="meta-hint" id="clean-progress-hint">กำลังประมวลผลบนเธรดเบื้องหลัง...</span>
+        <button class="btn-danger" id="btn-clean-abort" type="button">หยุด / ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: CLEAN RESULT ==================== -->
+  <div class="modal-backdrop" id="modal-clean-result" role="dialog" aria-modal="true" aria-labelledby="modal-result-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-badge badge-safe" id="modal-result-badge">ดำเนินการเสร็จสิ้น</div>
+        <h2 id="modal-result-title">ทำความสะอาดเรียบร้อยแล้ว</h2>
+        <p class="modal-sub" id="modal-result-sub">พื้นที่ว่างบนดิสก์ถูกอัปเดตเรียบร้อยแล้ว</p>
+      </div>
+      <div class="modal-body">
+        <div class="result-highlight">
+          <span class="result-label">เรียกคืนพื้นที่ได้ทั้งหมด</span>
+          <strong class="result-big tabular-nums text-emerald" id="result-reclaimed-bytes">0 B</strong>
+        </div>
+        <div class="confirm-summary-box">
+          <div class="confirm-stat">
+            <span>ทำความสะอาดสำเร็จ</span>
+            <strong class="tabular-nums" id="result-cleaned-count">0 รายการ</strong>
+          </div>
+          <div class="confirm-stat">
+            <span>ข้ามไฟล์ที่กำลังใช้งานอยู่</span>
+            <strong class="tabular-nums text-amber" id="result-skipped-count">0 รายการ</strong>
+          </div>
+          <div class="confirm-stat">
+            <span>คุ้มครองโดย Whitelist</span>
+            <strong class="tabular-nums" id="result-blocked-count">0 รายการ</strong>
+          </div>
+          <div class="confirm-stat" id="result-remaining-row" hidden>
+            <span>รายการที่เหลือ (หยุดกลางคัน)</span>
+            <strong class="tabular-nums text-amber" id="result-remaining-count">0 รายการ</strong>
+          </div>
+          <div class="confirm-stat">
+            <span>เวลาที่ใช้ทั้งหมด</span>
+            <strong class="tabular-nums" id="result-elapsed-time">0.00 วินาที</strong>
+          </div>
+        </div>
+        <details class="skipped-details" id="result-skipped-list-wrap" hidden>
+          <summary id="result-skipped-summary">ดูรายการที่ถูกข้ามอย่างปลอดภัย</summary>
+          <ul id="result-skipped-list"></ul>
+        </details>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="btn-result-close" type="button">ปิดและอัปเดตข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: CLEAR HISTORY CONFIRM ==================== -->
+  <div class="modal-backdrop" id="modal-clear-history" role="dialog" aria-modal="true" aria-labelledby="modal-clear-hist-title" hidden>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="modal-clear-hist-title">ล้างประวัติการทำความสะอาด?</h2>
+        <p class="modal-sub">บันทึกประวัติทั้งหมดจะถูกลบออก (ไม่มีผลต่อไฟล์หรือรายการ Whitelist)</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-clear-hist-cancel" type="button">ยกเลิก</button>
+        <button class="btn-danger" id="btn-clear-hist-confirm" type="button">ยืนยันล้างประวัติ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 6: EXPORT / COPY REPORT ==================== -->
+  <div class="modal-backdrop" id="modal-export-report" role="dialog" aria-modal="true" aria-labelledby="export-modal-title" hidden>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <div class="advisor-modal-top">
+          <span class="modal-badge badge-safe" id="export-source-badge">รายงานผลสแกนระบบ</span>
+          <span class="meta-hint tabular-nums" id="export-meta-stats">0 บรรทัด · 0 ตัวอักษร</span>
+        </div>
+        <h2 id="export-modal-title">คัดลอกผลสแกนเพื่อตรวจ (Copy Report)</h2>
+        <p class="modal-sub">เลือกฟอร์แมตที่ต้องการ แล้วคัดลอกไปวางให้ AI ตรวจหรือบันทึกเก็บเป็นไฟล์ได้ทันที</p>
+      </div>
+
+      <div class="modal-body">
+        <div class="export-controls-row">
+          <div class="segmented-tabs" id="export-format-tabs" role="tablist" aria-label="เลือกรูปแบบรายงาน">
+            <button class="seg-tab is-active" data-export-format="markdown" type="button" role="tab" aria-selected="true">สรุปสำหรับ AI ตรวจ (Markdown)</button>
+            <button class="seg-tab" data-export-format="csv" type="button" role="tab" aria-selected="false">รายการละเอียด (CSV)</button>
+            <button class="seg-tab" data-export-format="json" type="button" role="tab" aria-selected="false">JSON</button>
+          </div>
+
+          <div class="export-limit-wrap">
+            <label for="select-export-limit" class="preset-label">จำนวนรายการ:</label>
+            <select id="select-export-limit" class="select-input select-sm">
+              <option value="30">Top 30</option>
+              <option value="100">Top 100</option>
+              <option value="all">ทั้งหมด</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox-label export-ai-toggle" id="export-ai-prompt-wrap">
+          <input type="checkbox" id="checkbox-export-ai-prompt" checked />
+          <span>แนบคำถามนำสำหรับส่งให้ AI ตรวจ ("ช่วยตรวจสอบรายการไฟล์ด้านล่างนี้ให้หน่อยว่าอันไหนลบได้อย่างปลอดภัย...")</span>
+        </label>
+
+        <textarea id="export-preview-textarea" class="export-textarea" readonly spellcheck="false" aria-label="ตัวอย่างรายงานที่จะคัดลอก"></textarea>
+      </div>
+
+      <div class="modal-footer modal-footer-between">
+        <div class="modal-footer-left">
+          <button class="btn-secondary" id="btn-export-save" type="button">บันทึกเป็นไฟล์ (.md)</button>
+        </div>
+        <div class="modal-footer-left">
+          <button class="btn-ghost" id="btn-export-close" type="button">ปิด</button>
+          <button class="btn-primary" id="btn-export-copy" type="button">คัดลอกลงคลิปบอร์ด</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

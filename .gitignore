@@ -1,0 +1,26 @@
+# Build artifacts
+target/
+**/target/
+dist/
+node_modules/
+
+# Secrets & environment
+.env
+.env.*
+*.pem
+*.key
+
+# Logs & binaries
+*.log
+*.exe
+*.msi
+*.lnk
+*.pdb
+
+# Python / OS / IDE
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,42 @@
+[package]
+name = "cleanpulse"
+version = "1.0.0"
+description = "CleanPulse - Windows Junk File Cleaner & Disk Space Analyzer"
+authors = ["CleanPulse"]
+edition = "2021"
+
+[lib]
+name = "cleanpulse_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rayon = "1.10"
+jwalk = "0.8"
+walkdir = "2.5"
+trash = "5.2"
+sysinfo = "0.33"
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6.0"
+rfd = "0.15"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_UI_Shell",
+] }
+
+[dev-dependencies]
+tempfile = "3.15"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = "thin"
+opt-level = 3
+strip = true
