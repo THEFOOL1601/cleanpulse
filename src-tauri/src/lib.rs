@@ -10,7 +10,7 @@ mod tests;
 
 use crate::models::{
     AdviceInfo, AppConfig, CleanMode, CleanProgressEvent, CleanRequest, CleanResult, DriveInfo,
-    HistoryEntry, LargeFilesResult, RecycleBinInfo, ScanSummary,
+    FolderPreset, HistoryEntry, LargeFilesResult, RecycleBinInfo, ScanSummary,
 };
 use chrono::Local;
 use std::path::Path;
@@ -37,6 +37,28 @@ struct AnalyzeCancelState {
 #[tauri::command]
 fn get_drives() -> Vec<DriveInfo> {
     analyzer::get_drives()
+}
+
+#[tauri::command]
+fn get_user_folder_presets() -> Vec<FolderPreset> {
+    let mut presets = Vec::new();
+    let candidates: [(&str, Option<std::path::PathBuf>); 4] = [
+        ("Documents", dirs::document_dir()),
+        ("Desktop", dirs::desktop_dir()),
+        ("Pictures", dirs::picture_dir()),
+        ("Videos", dirs::video_dir()),
+    ];
+    for (label, opt_path) in candidates {
+        if let Some(p) = opt_path {
+            if p.exists() {
+                presets.push(FolderPreset {
+                    label: label.to_string(),
+                    path: p.to_string_lossy().to_string(),
+                });
+            }
+        }
+    }
+    presets
 }
 
 #[tauri::command]
@@ -347,6 +369,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_drives,
+            get_user_folder_presets,
             get_recycle_bin_info,
             get_config,
             save_config,

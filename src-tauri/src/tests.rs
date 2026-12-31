@@ -19,17 +19,17 @@ use tempfile::tempdir;
 
 #[test]
 fn test_whitelist_prefix_boundary_and_os_protection() {
-    let whitelist = vec![r"D:\69".to_string(), r"D:\ArtCraft-Work\".to_string()];
+    let whitelist = vec![r"D:\Work".to_string(), r"D:\Studio-Projects\".to_string()];
 
     // Exact match and nested children (case-insensitive)
-    assert!(is_path_protected(Path::new(r"D:\69"), &whitelist));
-    assert!(is_path_protected(Path::new(r"d:\69\secret.psd"), &whitelist));
-    assert!(is_path_protected(Path::new(r"D:\69\sub\deep\file.tmp"), &whitelist));
-    assert!(is_path_protected(Path::new(r"D:\ArtCraft-Work\render.mp4"), &whitelist));
+    assert!(is_path_protected(Path::new(r"D:\Work"), &whitelist));
+    assert!(is_path_protected(Path::new(r"d:\work\secret.psd"), &whitelist));
+    assert!(is_path_protected(Path::new(r"D:\Work\sub\deep\file.tmp"), &whitelist));
+    assert!(is_path_protected(Path::new(r"D:\Studio-Projects\render.mp4"), &whitelist));
 
-    // Boundary safety: D:\690 must NOT be falsely blocked by D:\69
-    assert!(!is_same_or_inside(Path::new(r"D:\690\temp.log"), Path::new(r"D:\69")));
-    assert!(!is_path_protected(Path::new(r"D:\690\temp.log"), &whitelist));
+    // Boundary safety: D:\Work2 must NOT be falsely blocked by D:\Work
+    assert!(!is_same_or_inside(Path::new(r"D:\Work2\temp.log"), Path::new(r"D:\Work")));
+    assert!(!is_path_protected(Path::new(r"D:\Work2\temp.log"), &whitelist));
 
     // Critical Windows paths are always protected
     assert!(is_path_protected(Path::new(r"C:\"), &[]));
@@ -46,7 +46,7 @@ fn test_whitelist_prefix_boundary_and_os_protection() {
 
 #[test]
 fn test_smart_advisor_4_level_classification() {
-    let whitelist = vec![r"D:\69".to_string(), r"D:\ArtCraft-Work".to_string()];
+    let whitelist = vec![r"D:\Work".to_string(), r"D:\Studio-Projects".to_string()];
 
     // 1. Safe
     assert_eq!(advice_for_category("windows_temp").level, SafetyLevel::Safe);
@@ -72,10 +72,10 @@ fn test_smart_advisor_4_level_classification() {
     assert_eq!(installer_adv.level, SafetyLevel::Review);
 
     // 4. Protected (Whitelist, OS, Browser profile)
-    let wl_adv = classify_path(Path::new(r"D:\69\render.mp4"), false, &whitelist);
+    let wl_adv = classify_path(Path::new(r"D:\Work\render.mp4"), false, &whitelist);
     assert_eq!(wl_adv.level, SafetyLevel::Protected);
     assert!(!wl_adv.can_whitelist);
-    assert!(wl_adv.reason.contains(r"D:\69"));
+    assert!(wl_adv.reason.contains(r"D:\Work"));
 
     let os_adv = classify_path(Path::new(r"C:\Windows\System32\drivers"), true, &whitelist);
     assert_eq!(os_adv.level, SafetyLevel::Protected);
@@ -219,8 +219,8 @@ fn test_explorer_raw_arg_spaces_and_thai_unicode() {
     let file_arg = build_explorer_raw_arg(r"\\?\D:\งาน วิดีโอ, 2026\คลิป ทดสอบ.mp4", true);
     assert_eq!(file_arg, r#"/select,"D:\งาน วิดีโอ, 2026\คลิป ทดสอบ.mp4""#);
 
-    let dir_arg = build_explorer_raw_arg(r"D:\ArtCraft-Work\โปรเจกต์ ใหม่", false);
-    assert_eq!(dir_arg, r#""D:\ArtCraft-Work\โปรเจกต์ ใหม่""#);
+    let dir_arg = build_explorer_raw_arg(r"D:\Studio-Projects\โปรเจกต์ ใหม่", false);
+    assert_eq!(dir_arg, r#""D:\Studio-Projects\โปรเจกต์ ใหม่""#);
 }
 
 #[test]
@@ -415,12 +415,12 @@ fn test_large_files_analyzer_with_advisor_and_config_roundtrip() {
     // Config & history round-trip in isolated dir
     let cfg_path = dir.path().join("config.json");
     let mut cfg = AppConfig::default();
-    cfg.whitelist.push(r"D:\69".into());
+    cfg.whitelist.push(r"D:\Work".into());
     cfg.downloads_older_days = 45;
     cfg.minimize_to_tray = true;
     save_config_to(&cfg_path, &cfg).unwrap();
     let loaded = load_config_from(&cfg_path);
-    assert_eq!(loaded.whitelist, vec![r"D:\69".to_string()]);
+    assert_eq!(loaded.whitelist, vec![r"D:\Work".to_string()]);
     assert_eq!(loaded.downloads_older_days, 45);
     assert!(loaded.minimize_to_tray);
 

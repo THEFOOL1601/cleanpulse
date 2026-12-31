@@ -22,6 +22,7 @@
   const state = {
     activeView: 'dashboard',
     drives: [],
+    folderPresets: [],
     config: {
       whitelist: [],
       devProjectRoots: [],
@@ -143,7 +144,7 @@
 
     // Large Files
     btnExportLarge: $('btn-export-large'),
-    largeTargetPills: Array.from(document.querySelectorAll('[data-large-target]')),
+    largeDriveTargets: $('large-drive-targets'),
     btnLargePickCustom: $('btn-large-pick-custom'),
     largeTargetPath: $('large-target-path'),
     btnAnalyzeLarge: $('btn-analyze-large'),
@@ -171,7 +172,7 @@
     inputWhitelistPath: $('input-whitelist-path'),
     btnWhitelistBrowse: $('btn-whitelist-browse'),
     btnWhitelistAdd: $('btn-whitelist-add'),
-    whitelistPresets: Array.from(document.querySelectorAll('[data-whitelist-preset]')),
+    settingsWhitelistPresets: $('settings-whitelist-presets'),
     whitelistList: $('whitelist-list'),
     inputDevrootPath: $('input-devroot-path'),
     btnDevrootBrowse: $('btn-devroot-browse'),
@@ -513,10 +514,67 @@
       const drives = await invoke('get_drives');
       state.drives = Array.isArray(drives) ? drives : [];
       renderDrives();
+      renderLargeDriveButtons();
       renderDashboardRecommendations();
     } catch (err) {
       showToast(`ไม่สามารถอ่านข้อมูลไดรฟ์ได้: ${err}`, 'error');
     }
+  }
+
+  async function loadUserFolderPresets() {
+    try {
+      const presets = await invoke('get_user_folder_presets');
+      state.folderPresets = Array.isArray(presets) ? presets : [];
+      renderWhitelistPresetChips();
+      renderDashboardRecommendations();
+    } catch {
+      state.folderPresets = [];
+    }
+  }
+
+  function renderLargeDriveButtons() {
+    if (!dom.largeDriveTargets) return;
+    const drives = state.drives.length
+      ? state.drives
+      : [{ letter: 'C:', mountPoint: 'C:\\' }];
+
+    // If current target doesn't exist in drives (e.g. single-drive PC) and isn't a custom subfolder, default to first drive
+    const availableRoots = drives.map((d) =>
+      d.mountPoint && d.mountPoint.endsWith('\\') ? d.mountPoint : `${d.letter}\\`
+    );
+    if (!state.largeTarget || (state.largeTarget.length <= 3 && !availableRoots.includes(state.largeTarget))) {
+      state.largeTarget = availableRoots[0] || 'C:\\';
+      dom.largeTargetPath.textContent = state.largeTarget;
+    }
+
+    const pillsHtml = availableRoots
+      .map(
+        (root) =>
+          `<button class="target-pill ${state.largeTarget === root ? 'is-active' : ''}" data-large-target="${escapeHtml(root)}" type="button">ไดรฟ์ ${escapeHtml(root)}</button>`
+      )
+      .join('');
+
+    const isCustom = !availableRoots.includes(state.largeTarget);
+    dom.largeDriveTargets.innerHTML = `${pillsHtml}<button class="target-pill ${isCustom ? 'is-active' : ''}" id="btn-large-pick-custom" type="button">เลือกโฟลเดอร์อื่น...</button>`;
+    dom.btnLargePickCustom = $('btn-large-pick-custom');
+  }
+
+  function renderWhitelistPresetChips() {
+    if (!dom.settingsWhitelistPresets) return;
+    if (!state.folderPresets.length) {
+      dom.settingsWhitelistPresets.hidden = true;
+      return;
+    }
+    dom.settingsWhitelistPresets.hidden = false;
+    const chipsHtml = state.folderPresets
+      .map((preset) => {
+        const added = state.config.whitelist.some(
+          (w) => normalizePathKey(w) === normalizePathKey(preset.path)
+        );
+        return `<button class="preset-chip ${added ? 'is-added' : ''}" data-whitelist-preset="${escapeHtml(preset.path)}" type="button" title="${escapeHtml(preset.path)}">${added ? '✓ ' : '+ '}${escapeHtml(preset.label)}</button>`;
+      })
+      .join('');
+    dom.settingsWhitelistPresets.innerHTML = `<span class="preset-label">เพิ่มโฟลเดอร์มาตรฐานด่วน:</span>${chipsHtml}`;
   }
 
   function renderDrives() {
@@ -685,21 +743,24 @@
       `);
     }
 
-    // 4. Drive C: space guidance relative to D:
-    const driveC = state.drives.find((d) => d.letter.toUpperCase() === 'C:');
-    const driveD = state.drives.find((d) => d.letter.toUpperCase() === 'D:');
+    // 4. Drive C: space guidance — adapts gracefully to single-drive (C: only) or multi-drive PCs (D:, E:, etc.)
+    const driveC = state.drives.find((d) => d.isSystemDrive || d.letter.toUpperCase() === 'C:');
+    const otherDrives = state.drives
+      .filter((d) => !d.isSystemDrive && d.letter.toUpperCase() !== 'C:')
+      .sort((a, b) => b.freeBytes - a.freeBytes);
+    const bestOtherDrive = otherDrives[0] || null;
     const sixtyGB = 60 * 1024 * 1024 * 1024;
     if (driveC && driveC.freeBytes < sixtyGB) {
       const isUrgent = driveC.lowSpaceWarning || driveC.criticalSpaceWarning;
-      const dHint =
-        driveD && driveD.freeBytes > driveC.freeBytes
-          ? ` (ไดรฟ์ D: ยังว่างอีก ${formatGB(driveD.freeBytes)})`
-          : '';
+      const moveTargetHint =
+        bestOtherDrive && bestOtherDrive.freeBytes > driveC.freeBytes
+          ? `ไปเก็บที่ไดรฟ์ ${bestOtherDrive.letter} (ยังว่างอีก ${formatGB(bestOtherDrive.freeBytes)})`
+          : 'ไปเก็บที่ฮาร์ดดิสก์ภายนอกหรือคลาวด์ หรือลบไฟล์ขนาดใหญ่ที่ไม่ใช้งานแล้ว';
       cards.push(`
         <article class="advisor-rec-card ${isUrgent ? 'rec-protected' : 'rec-review'}">
           <div>
             <h3 class="advisor-rec-title">${isUrgent ? 'ไดรฟ์ C: ใกล้เต็ม' : 'พื้นที่ไดรฟ์ C: ควรดูแลเพิ่มเติม'} — เหลือ ${formatGB(driveC.freeBytes)}</h3>
-            <p class="advisor-rec-desc">แนะนำใช้ตัวค้นหาไฟล์ขนาดใหญ่บน C: เพื่อย้ายไฟล์วิดีโอหรือไฟล์งานที่ไม่ใช่ระบบไปเก็บที่ไดรฟ์ D:${dHint}</p>
+            <p class="advisor-rec-desc">แนะนำใช้ตัวค้นหาไฟล์ขนาดใหญ่บน C: เพื่อย้ายไฟล์วิดีโอหรือไฟล์งานที่ไม่ใช่ระบบ${moveTargetHint}</p>
           </div>
           <div class="advisor-rec-actions">
             <button class="btn-secondary btn-sm" data-rec-action="analyze-c" type="button">วิเคราะห์ไฟล์ใหญ่บน C:</button>
@@ -708,17 +769,24 @@
       `);
     }
 
-    // 5. Whitelist protection reminder if still empty
+    // 5. Universal Whitelist protection reminder if still empty (auto-detected user folders + folder picker)
     if (!state.config.whitelist.length) {
+      const presetBtns = state.folderPresets
+        .slice(0, 3)
+        .map(
+          (p) =>
+            `<button class="preset-chip" data-rec-whitelist="${escapeHtml(p.path)}" type="button" title="${escapeHtml(p.path)}">+ ล็อก ${escapeHtml(p.label)}</button>`
+        )
+        .join('');
       cards.push(`
         <article class="advisor-rec-card rec-protected">
           <div>
             <h3 class="advisor-rec-title">แนะนำ: ล็อกโฟลเดอร์งานสำคัญไว้ใน Whitelist</h3>
-            <p class="advisor-rec-desc">ไฟล์ระบบ Windows และรหัสผ่านเบราว์เซอร์ถูกป้องกันแล้ว — คลิกปุ่มด้านล่างเพื่อล็อกโฟลเดอร์งานส่วนตัวของคุณทันที</p>
+            <p class="advisor-rec-desc">ไฟล์ระบบ Windows และรหัสผ่านเบราว์เซอร์ถูกป้องกันแล้ว — คุณสามารถล็อกโฟลเดอร์เอกสารหรือโฟลเดอร์งานส่วนตัวเพิ่มเติมได้ทันที</p>
           </div>
           <div class="advisor-rec-actions">
-            <button class="preset-chip" data-rec-whitelist="D:\\69" type="button">+ ล็อก D:\\69</button>
-            <button class="preset-chip" data-rec-whitelist="D:\\ArtCraft-Work" type="button">+ ล็อก D:\\ArtCraft-Work</button>
+            ${presetBtns}
+            <button class="btn-secondary btn-sm" data-rec-action="pick-whitelist" type="button">เลือกโฟลเดอร์สำคัญ...</button>
             <button class="btn-ghost btn-sm" data-rec-action="open-settings" type="button">ตั้งค่า Whitelist</button>
           </div>
         </article>
@@ -1625,12 +1693,17 @@
     state.largeTarget = path;
     dom.largeTargetPath.textContent = path;
     let matchedStandard = false;
-    dom.largeTargetPills.forEach((p) => {
-      const active = p.dataset.largeTarget === path;
-      if (active) matchedStandard = true;
-      p.classList.toggle('is-active', active);
-    });
-    dom.btnLargePickCustom.classList.toggle('is-active', !matchedStandard);
+    if (dom.largeDriveTargets) {
+      dom.largeDriveTargets.querySelectorAll('[data-large-target]').forEach((p) => {
+        const active = p.dataset.largeTarget === path;
+        if (active) matchedStandard = true;
+        p.classList.toggle('is-active', active);
+      });
+    }
+    const customBtn = $('btn-large-pick-custom');
+    if (customBtn) {
+      customBtn.classList.toggle('is-active', !matchedStandard);
+    }
   }
 
   async function runLargeFilesAnalysis() {
@@ -2079,12 +2152,7 @@
     dom.prefDownloadsDays.value = String(state.config.downloadsOlderDays || 30);
     dom.prefMinimizeTray.checked = Boolean(state.config.minimizeToTray);
     dom.prefThemeSelect.value = state.config.theme || 'dark';
-
-    dom.whitelistPresets.forEach((chip) => {
-      const preset = (chip.dataset.whitelistPreset || '').toLowerCase();
-      const alreadyAdded = state.config.whitelist.some((w) => w.toLowerCase() === preset);
-      chip.classList.toggle('is-added', alreadyAdded);
-    });
+    renderWhitelistPresetChips();
 
     if (!wlCount) {
       dom.whitelistList.innerHTML =
@@ -2258,6 +2326,13 @@
           setLargeTarget('C:\\');
           switchView('large-files');
           runLargeFilesAnalysis();
+          break;
+        case 'pick-whitelist':
+          invoke('pick_folder', { title: 'เลือกโฟลเดอร์สำคัญเพื่อเพิ่มใน Whitelist (ห้ามลบ)' })
+            .then((picked) => {
+              if (picked) addWhitelistPath(picked);
+            })
+            .catch((err) => showToast(`เปิดหน้าต่างเลือกโฟลเดอร์ไม่สำเร็จ: ${err}`, 'error'));
           break;
         case 'open-settings':
           switchView('settings');
@@ -2448,17 +2523,20 @@
       }
     });
 
-    // Large Files Finder
-    dom.largeTargetPills.forEach((pill) => {
-      pill.addEventListener('click', () => setLargeTarget(pill.dataset.largeTarget));
-    });
-
-    dom.btnLargePickCustom.addEventListener('click', async () => {
-      try {
-        const picked = await invoke('pick_folder', { title: 'เลือกโฟลเดอร์สำหรับวิเคราะห์ขนาดไฟล์' });
-        if (picked) setLargeTarget(picked);
-      } catch (err) {
-        showToast(`เลือกโฟลเดอร์ไม่สำเร็จ: ${err}`, 'error');
+    // Large Files Finder (delegated to support 1 or multiple drives dynamically)
+    dom.largeDriveTargets.addEventListener('click', async (e) => {
+      const targetPill = e.target.closest('[data-large-target]');
+      if (targetPill) {
+        setLargeTarget(targetPill.dataset.largeTarget);
+        return;
+      }
+      if (e.target.closest('#btn-large-pick-custom')) {
+        try {
+          const picked = await invoke('pick_folder', { title: 'เลือกโฟลเดอร์สำหรับวิเคราะห์ขนาดไฟล์' });
+          if (picked) setLargeTarget(picked);
+        } catch (err) {
+          showToast(`เลือกโฟลเดอร์ไม่สำเร็จ: ${err}`, 'error');
+        }
       }
     });
 
@@ -2584,8 +2662,10 @@
         showToast(`เปิดหน้าต่างเลือกโฟลเดอร์ไม่สำเร็จ: ${err}`, 'error');
       }
     });
-    dom.whitelistPresets.forEach((chip) => {
-      chip.addEventListener('click', () => addWhitelistPath(chip.dataset.whitelistPreset));
+    dom.settingsWhitelistPresets.addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-whitelist-preset]');
+      if (!chip) return;
+      addWhitelistPath(chip.dataset.whitelistPreset);
     });
     dom.whitelistList.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-remove-whitelist]');
@@ -2739,7 +2819,7 @@
   async function init() {
     bindEvents();
     await attachTauriListeners();
-    await Promise.all([loadConfig(), loadDrives(), loadHistory()]);
+    await Promise.all([loadConfig(), loadDrives(), loadUserFolderPresets(), loadHistory()]);
   }
 
   document.addEventListener('DOMContentLoaded', init);

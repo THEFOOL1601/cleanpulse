@@ -27,11 +27,26 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "CleanPulse Open Source",
+    "copyright": "Copyright © 2026 CleanPulse",
+    "shortDescription": "Fast, ultra-safe Windows Junk File Cleaner & Disk Space Analyzer",
+    "longDescription": "CleanPulse helps Windows 10/11 users safely reclaim disk space with parallel NTFS scanning, 4-level Smart File Advisor, Recycle Bin safety by default, and Whitelist protection.",
+    "category": "Utility",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false
+      }
+    }
   }
 }

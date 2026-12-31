@@ -2,6 +2,7 @@
 target/
 **/target/
 dist/
+release-dist/
 node_modules/
 
 # Secrets & environment
@@ -14,6 +15,7 @@ node_modules/
 *.log
 *.exe
 *.msi
+*.zip
 *.lnk
 *.pdb
 

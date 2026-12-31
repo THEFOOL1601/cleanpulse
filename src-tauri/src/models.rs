@@ -247,3 +247,10 @@ pub struct RecycleBinInfo {
     pub size_bytes: u64,
     pub item_count: u64,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderPreset {
+    pub label: String,
+    pub path: String,
+}

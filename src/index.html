@@ -366,9 +366,8 @@
 
           <div class="panel-card large-controls-card">
             <div class="large-controls-row">
-              <div class="drive-target-group" role="group" aria-label="เลือกเป้าหมายการวิเคราะห์">
+              <div class="drive-target-group" id="large-drive-targets" role="group" aria-label="เลือกเป้าหมายการวิเคราะห์">
                 <button class="target-pill is-active" data-large-target="C:\" type="button">ไดรฟ์ C:\</button>
-                <button class="target-pill" data-large-target="D:\" type="button">ไดรฟ์ D:\</button>
                 <button class="target-pill" id="btn-large-pick-custom" type="button">เลือกโฟลเดอร์อื่น...</button>
               </div>
               <div class="large-target-display">
@@ -492,15 +491,13 @@
               </div>
 
               <div class="input-action-row">
-                <input type="text" id="input-whitelist-path" class="text-input mono-input" placeholder="เช่น D:\69 หรือ D:\ArtCraft-Work" />
-                <button class="btn-secondary" id="btn-whitelist-browse" type="button">เลือกโฟลเดอร์</button>
+                <input type="text" id="input-whitelist-path" class="text-input mono-input" placeholder="เช่น C:\Users\YourName\Documents หรือโฟลเดอร์งานสำคัญ" />
+                <button class="btn-secondary" id="btn-whitelist-browse" type="button">เลือกโฟลเดอร์สำคัญ...</button>
                 <button class="btn-primary" id="btn-whitelist-add" type="button">เพิ่ม</button>
               </div>
 
-              <div class="quick-presets">
-                <span class="preset-label">เพิ่มด่วน:</span>
-                <button class="preset-chip" data-whitelist-preset="D:\69" type="button">+ D:\69</button>
-                <button class="preset-chip" data-whitelist-preset="D:\ArtCraft-Work" type="button">+ D:\ArtCraft-Work</button>
+              <div class="quick-presets" id="settings-whitelist-presets">
+                <span class="preset-label">เพิ่มโฟลเดอร์มาตรฐานด่วน:</span>
               </div>
 
               <ul class="path-list" id="whitelist-list" aria-label="รายการเส้นทางที่ได้รับการคุ้มครอง"></ul>
@@ -516,7 +513,7 @@
               </div>
 
               <div class="input-action-row">
-                <input type="text" id="input-devroot-path" class="text-input mono-input" placeholder="เช่น D:\projects หรือ D:\dev" />
+                <input type="text" id="input-devroot-path" class="text-input mono-input" placeholder="เช่น C:\Projects หรือ D:\dev" />
                 <button class="btn-secondary" id="btn-devroot-browse" type="button">เลือกโฟลเดอร์</button>
                 <button class="btn-primary" id="btn-devroot-add" type="button">เพิ่ม</button>
               </div>
@@ -671,11 +668,11 @@
               <tr>
                 <td><span class="verdict-badge level-review">ตรวจดูเองก่อนลบ</span></td>
                 <td>ตัวติดตั้งเก่าใน Downloads (<code>.exe/.zip/.iso</code>), ถังขยะ, วิดีโอใหญ่</td>
-                <td>เปิดดูชื่อและวันที่แก้ไขก่อน ถ้ายังใช้งานแนะนำย้ายจาก C: ไปไดรฟ์ D: แทน</td>
+                <td>เปิดดูชื่อและวันที่แก้ไขก่อน ถ้ายังใช้งานแนะนำย้ายไปไดรฟ์สำรองหรือฮาร์ดดิสก์ภายนอกแทน</td>
               </tr>
               <tr>
                 <td><span class="verdict-badge level-protected">ห้ามลบ / คุ้มครอง</span></td>
-                <td><code>C:\Windows\System32</code>, <code>Program Files</code>, รหัสผ่าน/บุ๊กมาร์ก, Whitelist (<code>D:\69</code>)</td>
+                <td><code>C:\Windows\System32</code>, <code>Program Files</code>, รหัสผ่าน/บุ๊กมาร์ก, โฟลเดอร์ใน Whitelist</td>
                 <td>ห้ามลบโดยเด็ดขาด — CleanPulse ล็อกป้องกันไว้ให้แล้วทั้งตอนสแกนและตอนลบ</td>
               </tr>
             </tbody>
